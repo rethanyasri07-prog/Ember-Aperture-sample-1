@@ -7,7 +7,43 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="gameCanvas" width="960" height="540"></canvas>
+  <section id="titleScreen" class="screen active">
+    <h1 class="heading">Ember Aperture</h1>
+    <p class="tagline">Forged in shadow, guided by flame.</p>
+    <div class="menu-buttons">
+      <button id="playBtn" type="button">Play</button>
+      <button id="levelsBtn" type="button">Levels</button>
+      <button id="howToPlayBtn" type="button">How to Play</button>
+      <button id="settingsBtn" type="button">Settings</button>
+    </div>
+  </section>
+
+  <section id="levelsScreen" class="screen">
+    <h2 class="heading">Levels</h2>
+    <div class="menu-buttons">
+      <button class="back-btn" type="button">Back</button>
+    </div>
+  </section>
+
+  <section id="howToPlayScreen" class="screen">
+    <h2 class="heading">How to Play</h2>
+    <div class="menu-buttons">
+      <button class="back-btn" type="button">Back</button>
+    </div>
+  </section>
+
+  <section id="settingsScreen" class="screen">
+    <h2 class="heading">Settings</h2>
+    <div class="menu-buttons">
+      <button class="back-btn" type="button">Back</button>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+    <button class="back-btn" type="button">Back</button>
+  </section>
+
   <script src="script.js"></script>
 </body>
 </html>
