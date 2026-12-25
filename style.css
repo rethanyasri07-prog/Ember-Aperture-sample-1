@@ -1,3 +1,10 @@
+:root {
+  --purple: #2a183d;
+  --lavender: #b89ce6;
+  --orange: #ff6b2b;
+  --cream: #f7ead7;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,7 +12,9 @@
 }
 
 body {
-  background-color: #111;
+  background-color: var(--purple);
+  color: var(--cream);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,10 +22,24 @@ body {
   overflow: hidden;
 }
 
+h1, h2, h3, .heading {
+  font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  color: var(--orange);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.screen {
+  color: var(--cream);
+  background-color: var(--purple);
+  border: 1px solid var(--lavender);
+}
+
 #gameCanvas {
   display: block;
-  background-color: #1a1614;
-  border: 1px solid #332a24;
+  background-color: var(--purple);
+  border: 1px solid var(--orange);
+  box-shadow: 0 0 24px rgba(255, 107, 43, 0.2);
   max-width: 100vw;
   max-height: 100vh;
 }
