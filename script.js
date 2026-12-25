@@ -114,6 +114,12 @@ function update(dt) {
   // Game state updates will go here.
 }
 
+function getRingWidth() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--ring-size').trim();
+  const parsed = parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 200;
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -121,12 +127,31 @@ function render() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const count = Math.max(MIN_RINGS, Math.min(MAX_RINGS, rings.length));
-  const spacing = canvas.width / (count + 1);
-  const outerRadius = Math.min(92, spacing * 0.42, canvas.height * 0.28);
-  const cy = canvas.height / 2;
+  const ringWidth = getRingWidth();
+  // Pointy-top hexagon width = sqrt(3) * outerRadius
+  const outerRadius = ringWidth / Math.sqrt(3);
+  const ringHeight = outerRadius * 2;
+  const gapX = 20;
+  const gapY = 20;
+  const padX = 20;
+
+  const usableWidth = Math.max(ringWidth, canvas.width - padX * 2);
+  const maxPerRow = Math.max(1, Math.floor((usableWidth + gapX) / (ringWidth + gapX)));
+  const cols = count <= maxPerRow ? count : maxPerRow;
+  const rows = Math.ceil(count / cols);
+
+  const totalHeight = rows * ringHeight + (rows - 1) * gapY;
+  const startY = (canvas.height - totalHeight) / 2 + outerRadius;
 
   for (let i = 0; i < count; i++) {
-    const cx = spacing * (i + 1);
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const ringsInThisRow = row === rows - 1 ? count - row * cols : cols;
+    const rowWidth = ringsInThisRow * ringWidth + (ringsInThisRow - 1) * gapX;
+    const startX = (canvas.width - rowWidth) / 2 + ringWidth / 2;
+
+    const cx = startX + col * (ringWidth + gapX);
+    const cy = startY + row * (ringHeight + gapY);
     drawApertureRing(cx, cy, outerRadius, rings[i].iris);
   }
 }

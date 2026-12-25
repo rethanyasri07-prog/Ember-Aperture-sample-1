@@ -3,6 +3,13 @@
   --lavender: #b89ce6;
   --orange: #ff6b2b;
   --cream: #f7ead7;
+  --ring-size: 200px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --ring-size: 130px;
+  }
 }
 
 * {
