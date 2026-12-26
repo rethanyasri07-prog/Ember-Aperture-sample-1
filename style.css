@@ -108,6 +108,19 @@ h1, h2, h3, .heading {
   cursor: pointer;
 }
 
+.capture-btn {
+  width: 220px;
+  border-color: var(--orange);
+  color: var(--cream);
+}
+
+.capture-message {
+  min-height: 1.4em;
+  font-size: 0.95rem;
+  color: var(--lavender);
+  text-align: center;
+}
+
 button {
   width: 100%;
   padding: 0.75rem 1.5rem;

@@ -11,6 +11,8 @@ const ringButtonsContainer = document.getElementById('ringButtons');
 const irisSlider = document.getElementById('irisSlider');
 const irisMinusBtn = document.getElementById('irisMinusBtn');
 const irisPlusBtn = document.getElementById('irisPlusBtn');
+const captureBtn = document.getElementById('captureBtn');
+const captureMessage = document.getElementById('captureMessage');
 
 let lastTime = 0;
 let animationFrameId = null;
@@ -133,13 +135,60 @@ function updateRingButtonStates() {
   });
 }
 
+function isRingSharp(ring) {
+  const diff = Math.abs(ring.iris - ring.target);
+  const blur = Math.max(0, Math.min(1, diff / 0.35));
+  return blur <= 0.04;
+}
+
+function setCaptureMessage(text) {
+  if (captureMessage) {
+    captureMessage.textContent = text;
+  }
+}
+
+function selectNextUncapturedRing() {
+  for (let offset = 1; offset <= rings.length; offset++) {
+    const nextIndex = (selectedRingIndex + offset) % rings.length;
+    if (!rings[nextIndex].captured) {
+      selectRing(nextIndex);
+      return;
+    }
+  }
+}
+
+function attemptCapture() {
+  const ring = rings[selectedRingIndex];
+  if (!ring || ring.captured) {
+    return;
+  }
+
+  const sharp = isRingSharp(ring);
+  const onBeat = isInCaptureWindow();
+
+  if (!sharp && !onBeat) {
+    setCaptureMessage('Too blurry and off-beat.');
+    return;
+  }
+  if (!sharp) {
+    setCaptureMessage('Too blurry — sharpen the silhouette first.');
+    return;
+  }
+  if (!onBeat) {
+    setCaptureMessage('Off-beat — wait for the beat circle to glow.');
+    return;
+  }
+
+  ring.captured = true;
+  setCaptureMessage('Captured!');
+  selectNextUncapturedRing();
+}
+
 function getRingStatusLabel(ring, isSelected) {
   if (ring.captured) {
     return 'Captured';
   }
-  const diff = Math.abs(ring.iris - ring.target);
-  const blur = Math.max(0, Math.min(1, diff / 0.35));
-  if (blur <= 0.04) {
+  if (isRingSharp(ring)) {
     return 'Sharp';
   }
   if (isSelected) {
@@ -555,6 +604,9 @@ window.addEventListener('keydown', (event) => {
     adjustSelectedIris(IRIS_STEP);
   } else if (key === 's') {
     adjustSelectedIris(-IRIS_STEP);
+  } else if (event.code === 'Space') {
+    event.preventDefault();
+    attemptCapture();
   }
 });
 
@@ -577,6 +629,10 @@ irisMinusBtn.addEventListener('click', () => {
 
 irisPlusBtn.addEventListener('click', () => {
   adjustSelectedIris(IRIS_STEP);
+});
+
+captureBtn.addEventListener('click', () => {
+  attemptCapture();
 });
 
 renderRingButtons();
