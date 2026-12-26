@@ -78,7 +78,7 @@ const LEVEL_CONFIGS = [
   { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true, charcoalDrop: false },
   { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 75, hazards: false, linkedRight: false, charcoalDrop: true },
   { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 90, hazards: false, linkedRight: true, charcoalDrop: false },
-  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false, linkedRight: false, charcoalDrop: false }
+  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 110, hazards: true, linkedRight: true, charcoalDrop: true }
 ];
 
 let currentLevelIndex = 0;
@@ -266,6 +266,12 @@ function completeLevel() {
     timeBonusAwarded = true;
   }
 
+  const resultHeading = document.querySelector('#resultScreen .heading');
+  const isFinalLevel = currentLevelIndex === LEVEL_CONFIGS.length - 1;
+  if (resultHeading) {
+    resultHeading.textContent = isFinalLevel ? 'Game complete' : 'Level Complete';
+  }
+
   if (resultScore) {
     resultScore.textContent = `Score: ${score}`;
   }
@@ -274,6 +280,13 @@ function completeLevel() {
   }
 
   showScreen('resultScreen');
+
+  if (isFinalLevel) {
+    const returnId = setTimeout(() => {
+      showScreen('titleScreen');
+    }, 1000);
+    pendingTimeouts.push(returnId);
+  }
 }
 
 function attemptCapture() {
@@ -774,6 +787,7 @@ function stopGameLoop() {
 
 function showScreen(screenId) {
   const leavingGame = isGameRunning && screenId !== 'gameScreen';
+  clearPendingTimeouts();
   screens.forEach((screen) => {
     screen.classList.toggle('active', screen.id === screenId);
   });
