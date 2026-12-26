@@ -77,7 +77,7 @@ const LEVEL_CONFIGS = [
   { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false, charcoalDrop: false },
   { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true, charcoalDrop: false },
   { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 75, hazards: false, linkedRight: false, charcoalDrop: true },
-  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false, linkedRight: false, charcoalDrop: false },
+  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 90, hazards: false, linkedRight: true, charcoalDrop: false },
   { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false, linkedRight: false, charcoalDrop: false }
 ];
 
