@@ -7,6 +7,9 @@ const levelsBtn = document.getElementById('levelsBtn');
 const levelsGrid = document.getElementById('levelsGrid');
 const howToPlayBtn = document.getElementById('howToPlayBtn');
 const settingsBtn = document.getElementById('settingsBtn');
+const soundToggleBtn = document.getElementById('soundToggleBtn');
+const widerWindowToggleBtn = document.getElementById('widerWindowToggleBtn');
+const slowLightToggleBtn = document.getElementById('slowLightToggleBtn');
 const backButtons = document.querySelectorAll('.back-btn');
 const ringButtonsContainer = document.getElementById('ringButtons');
 const irisSlider = document.getElementById('irisSlider');
@@ -114,13 +117,89 @@ function resetTimer() {
   updateLightBar();
 }
 
+const SETTINGS_KEY = 'emberApertureSessionSettings';
+
+function loadSessionSettings() {
+  const defaults = {
+    sound: true,
+    widerBeatWindow: false,
+    slowLightFade: false
+  };
+  try {
+    const saved = sessionStorage.getItem(SETTINGS_KEY);
+    if (!saved) {
+      return defaults;
+    }
+    const parsed = JSON.parse(saved);
+    return {
+      sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
+      widerBeatWindow: typeof parsed.widerBeatWindow === 'boolean' ? parsed.widerBeatWindow : defaults.widerBeatWindow,
+      slowLightFade: typeof parsed.slowLightFade === 'boolean' ? parsed.slowLightFade : defaults.slowLightFade
+    };
+  } catch (err) {
+    return defaults;
+  }
+}
+
+const settings = loadSessionSettings();
+let audioCtx = null;
+
+function saveSessionSettings() {
+  try {
+    sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (err) {
+    // Ignore sessionStorage errors.
+  }
+}
+
+function playTone(frequency, duration = 0.12, type = 'sine') {
+  if (!settings.sound) {
+    return;
+  }
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    return;
+  }
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+  }
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function updateToggleButton(btn, isOn) {
+  if (!btn) {
+    return;
+  }
+  btn.textContent = isOn ? 'On' : 'Off';
+  btn.setAttribute('aria-pressed', String(isOn));
+  btn.classList.toggle('is-on', isOn);
+}
+
+function updateSettingButtons() {
+  updateToggleButton(soundToggleBtn, settings.sound);
+  updateToggleButton(widerWindowToggleBtn, settings.widerBeatWindow);
+  updateToggleButton(slowLightToggleBtn, settings.slowLightFade);
+}
+
 function getCurrentLevelConfig() {
   return LEVEL_CONFIGS[currentLevelIndex] || LEVEL_CONFIGS[0];
 }
 
 function isInCaptureWindow() {
   const { captureWindow } = getCurrentLevelConfig();
-  const half = captureWindow / 2;
+  const effectiveWindow = settings.widerBeatWindow
+    ? Math.min(0.8, captureWindow + 0.14)
+    : captureWindow;
+  const half = effectiveWindow / 2;
   return beatPhase <= half || beatPhase >= 1 - half;
 }
 
@@ -307,22 +386,26 @@ function attemptCapture() {
 
   if (!sharp && !onBeat) {
     combo = 0;
+    playTone(180, 0.16, 'triangle');
     setCaptureMessage('Too blurry and off-beat.');
     return;
   }
   if (!sharp) {
     combo = 0;
+    playTone(180, 0.16, 'triangle');
     setCaptureMessage('Too blurry — sharpen the silhouette first.');
     return;
   }
   if (!onBeat) {
     combo = 0;
+    playTone(180, 0.16, 'triangle');
     setCaptureMessage('Off-beat — wait for the beat circle to glow.');
     return;
   }
 
   ring.captured = true;
   combo += 1;
+  playTone(440 + (combo - 1) * 60, 0.14, 'sine');
   const gained = CAPTURE_POINTS + (combo - 1) * COMBO_BONUS;
   score += gained;
   setCaptureMessage(`Captured! +${gained}`);
@@ -682,7 +765,8 @@ function update(dt) {
   updateCharcoal(dt);
 
   if (remainingTime > 0) {
-    remainingTime = Math.max(0, remainingTime - dt);
+    const fadeMultiplier = settings.slowLightFade ? 0.7 : 1;
+    remainingTime = Math.max(0, remainingTime - dt * fadeMultiplier);
     updateLightBar();
     if (remainingTime === 0) {
       showScreen('gameOverScreen');
@@ -844,6 +928,25 @@ playBtn.addEventListener('click', () => showScreen('gameScreen'));
 levelsBtn.addEventListener('click', () => showScreen('levelsScreen'));
 howToPlayBtn.addEventListener('click', () => showScreen('howToPlayScreen'));
 settingsBtn.addEventListener('click', () => showScreen('settingsScreen'));
+
+soundToggleBtn.addEventListener('click', () => {
+  settings.sound = !settings.sound;
+  saveSessionSettings();
+  updateSettingButtons();
+});
+
+widerWindowToggleBtn.addEventListener('click', () => {
+  settings.widerBeatWindow = !settings.widerBeatWindow;
+  saveSessionSettings();
+  updateSettingButtons();
+});
+
+slowLightToggleBtn.addEventListener('click', () => {
+  settings.slowLightFade = !settings.slowLightFade;
+  saveSessionSettings();
+  updateSettingButtons();
+});
+
 backButtons.forEach((btn) => {
   btn.addEventListener('click', () => showScreen('titleScreen'));
 });
@@ -940,5 +1043,6 @@ resultMenuBtn.addEventListener('click', () => {
 
 renderRingButtons();
 renderLevelButtons();
+updateSettingButtons();
 syncIrisSlider();
 showScreen('titleScreen');

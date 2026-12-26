@@ -204,6 +204,36 @@ h1, h2, h3, .heading {
   font-weight: 600;
 }
 
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 340px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--cream);
+  font-size: 1rem;
+}
+
+.toggle-btn {
+  width: 80px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.toggle-btn.is-on {
+  background-color: var(--orange);
+  border-color: var(--orange);
+  color: var(--purple);
+}
+
 button {
   width: 100%;
   padding: 0.75rem 1.5rem;
