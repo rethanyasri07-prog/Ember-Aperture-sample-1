@@ -39,6 +39,36 @@ let score = 0;
 let combo = 0;
 let levelComplete = false;
 let timeBonusAwarded = false;
+let pendingTimeouts = [];
+
+function clearPendingTimeouts() {
+  pendingTimeouts.forEach((id) => clearTimeout(id));
+  pendingTimeouts = [];
+}
+
+function getCapturedCount() {
+  return rings.filter((r) => r.captured).length;
+}
+
+function resetLevelState() {
+  clearPendingTimeouts();
+  rings = rings.map((ring, i) => ({
+    iris: 0.5,
+    target: randomTarget(),
+    silhouette: ring.silhouette || SILHOUETTES[i % SILHOUETTES.length],
+    captured: false
+  }));
+  selectedRingIndex = 0;
+  beatPhase = 0;
+  score = 0;
+  combo = 0;
+  levelComplete = false;
+  timeBonusAwarded = false;
+  setCaptureMessage('');
+  renderRingButtons();
+  syncIrisSlider();
+  resetTimer();
+}
 
 const LEVEL_CONFIGS = [
   { beatSpeed: 0.70, captureWindow: 0.30, baseTime: 35 },
@@ -197,6 +227,9 @@ function completeLevel() {
   if (levelComplete) {
     return;
   }
+  if (rings.length < MIN_RINGS || getCapturedCount() !== rings.length) {
+    return;
+  }
   levelComplete = true;
   stopGameLoop();
 
@@ -248,7 +281,7 @@ function attemptCapture() {
   score += gained;
   setCaptureMessage(`Captured! +${gained}`);
 
-  if (rings.every((r) => r.captured)) {
+  if (getCapturedCount() === rings.length) {
     completeLevel();
     return;
   }
@@ -618,17 +651,13 @@ function startGameLoop() {
   }
   isGameRunning = true;
   lastTime = 0;
-  beatPhase = 0;
-  score = 0;
-  combo = 0;
-  levelComplete = false;
-  timeBonusAwarded = false;
-  resetTimer();
+  resetLevelState();
   animationFrameId = requestAnimationFrame(gameLoop);
 }
 
 function stopGameLoop() {
   isGameRunning = false;
+  clearPendingTimeouts();
   if (animationFrameId !== null) {
     cancelAnimationFrame(animationFrameId);
     animationFrameId = null;
@@ -637,6 +666,7 @@ function stopGameLoop() {
 }
 
 function showScreen(screenId) {
+  const leavingGame = isGameRunning && screenId !== 'gameScreen';
   screens.forEach((screen) => {
     screen.classList.toggle('active', screen.id === screenId);
   });
@@ -645,6 +675,9 @@ function showScreen(screenId) {
     startGameLoop();
   } else {
     stopGameLoop();
+    if (leavingGame) {
+      resetLevelState();
+    }
   }
 }
 
