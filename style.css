@@ -136,6 +136,12 @@ h1, h2, h3, .heading {
   background-color: var(--orange);
 }
 
+.result-stat {
+  font-size: 1.1rem;
+  color: var(--cream);
+  text-align: center;
+}
+
 button {
   width: 100%;
   padding: 0.75rem 1.5rem;

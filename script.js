@@ -16,6 +16,10 @@ const captureMessage = document.getElementById('captureMessage');
 const lightBarFill = document.getElementById('lightBarFill');
 const retryBtn = document.getElementById('retryBtn');
 const menuBtn = document.getElementById('menuBtn');
+const resultScore = document.getElementById('resultScore');
+const resultTimeBonus = document.getElementById('resultTimeBonus');
+const resultRetryBtn = document.getElementById('resultRetryBtn');
+const resultMenuBtn = document.getElementById('resultMenuBtn');
 
 let lastTime = 0;
 let animationFrameId = null;
@@ -28,6 +32,13 @@ const IRIS_MAX = 1;
 const TARGET_MIN = 0.2;
 const TARGET_MAX = 0.85;
 const IRIS_STEP = 0.02;
+const CAPTURE_POINTS = 100;
+const COMBO_BONUS = 25;
+
+let score = 0;
+let combo = 0;
+let levelComplete = false;
+let timeBonusAwarded = false;
 
 const LEVEL_CONFIGS = [
   { beatSpeed: 0.70, captureWindow: 0.30, baseTime: 35 },
@@ -182,9 +193,33 @@ function selectNextUncapturedRing() {
   }
 }
 
+function completeLevel() {
+  if (levelComplete) {
+    return;
+  }
+  levelComplete = true;
+  stopGameLoop();
+
+  let timeBonus = 0;
+  if (!timeBonusAwarded) {
+    timeBonus = Math.round(remainingTime) * 10;
+    score += timeBonus;
+    timeBonusAwarded = true;
+  }
+
+  if (resultScore) {
+    resultScore.textContent = `Score: ${score}`;
+  }
+  if (resultTimeBonus) {
+    resultTimeBonus.textContent = `Time Bonus: +${timeBonus}`;
+  }
+
+  showScreen('resultScreen');
+}
+
 function attemptCapture() {
   const ring = rings[selectedRingIndex];
-  if (!ring || ring.captured) {
+  if (!ring || ring.captured || levelComplete) {
     return;
   }
 
@@ -192,20 +227,32 @@ function attemptCapture() {
   const onBeat = isInCaptureWindow();
 
   if (!sharp && !onBeat) {
+    combo = 0;
     setCaptureMessage('Too blurry and off-beat.');
     return;
   }
   if (!sharp) {
+    combo = 0;
     setCaptureMessage('Too blurry — sharpen the silhouette first.');
     return;
   }
   if (!onBeat) {
+    combo = 0;
     setCaptureMessage('Off-beat — wait for the beat circle to glow.');
     return;
   }
 
   ring.captured = true;
-  setCaptureMessage('Captured!');
+  combo += 1;
+  const gained = CAPTURE_POINTS + (combo - 1) * COMBO_BONUS;
+  score += gained;
+  setCaptureMessage(`Captured! +${gained}`);
+
+  if (rings.every((r) => r.captured)) {
+    completeLevel();
+    return;
+  }
+
   selectNextUncapturedRing();
 }
 
@@ -572,6 +619,10 @@ function startGameLoop() {
   isGameRunning = true;
   lastTime = 0;
   beatPhase = 0;
+  score = 0;
+  combo = 0;
+  levelComplete = false;
+  timeBonusAwarded = false;
   resetTimer();
   animationFrameId = requestAnimationFrame(gameLoop);
 }
@@ -674,6 +725,14 @@ retryBtn.addEventListener('click', () => {
 });
 
 menuBtn.addEventListener('click', () => {
+  showScreen('titleScreen');
+});
+
+resultRetryBtn.addEventListener('click', () => {
+  showScreen('gameScreen');
+});
+
+resultMenuBtn.addEventListener('click', () => {
   showScreen('titleScreen');
 });
 
