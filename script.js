@@ -72,11 +72,11 @@ function resetLevelState() {
 }
 
 const LEVEL_CONFIGS = [
-  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false },
-  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 32, hazards: false },
-  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30, hazards: false },
-  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false },
-  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false }
+  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false },
+  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true },
+  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30, hazards: false, linkedRight: false },
+  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false, linkedRight: false },
+  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false, linkedRight: false }
 ];
 
 let currentLevelIndex = 0;
@@ -153,10 +153,22 @@ function syncIrisSlider() {
 
 function setSelectedIris(value) {
   const ring = rings[selectedRingIndex];
-  if (!ring) {
+  if (!ring || ring.captured) {
+    syncIrisSlider();
     return;
   }
-  ring.iris = Math.max(IRIS_MIN, Math.min(IRIS_MAX, value));
+  const prevIris = ring.iris;
+  const nextIris = Math.max(IRIS_MIN, Math.min(IRIS_MAX, value));
+  const delta = nextIris - prevIris;
+  ring.iris = nextIris;
+
+  if (delta !== 0 && getCurrentLevelConfig().linkedRight) {
+    const rightRing = rings[selectedRingIndex + 1];
+    if (rightRing && !rightRing.captured) {
+      rightRing.iris = Math.max(IRIS_MIN, Math.min(IRIS_MAX, rightRing.iris + delta));
+    }
+  }
+
   syncIrisSlider();
 }
 
