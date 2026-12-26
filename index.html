@@ -40,6 +40,9 @@
   </section>
 
   <section id="gameScreen" class="screen">
+    <div class="light-bar-track" aria-label="Light remaining">
+      <div id="lightBarFill" class="light-bar-fill"></div>
+    </div>
     <canvas id="gameCanvas" width="960" height="540"></canvas>
     <div id="ringButtons" class="ring-buttons"></div>
     <div class="iris-controls">
@@ -50,6 +53,14 @@
     <button id="captureBtn" class="capture-btn" type="button">Capture</button>
     <p id="captureMessage" class="capture-message" aria-live="polite"></p>
     <button class="back-btn" type="button">Back</button>
+  </section>
+
+  <section id="gameOverScreen" class="screen">
+    <h2 class="heading">The light died</h2>
+    <div class="menu-buttons">
+      <button id="retryBtn" type="button">Retry</button>
+      <button id="menuBtn" type="button">Menu</button>
+    </div>
   </section>
 
   <script src="script.js"></script>

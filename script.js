@@ -13,6 +13,9 @@ const irisMinusBtn = document.getElementById('irisMinusBtn');
 const irisPlusBtn = document.getElementById('irisPlusBtn');
 const captureBtn = document.getElementById('captureBtn');
 const captureMessage = document.getElementById('captureMessage');
+const lightBarFill = document.getElementById('lightBarFill');
+const retryBtn = document.getElementById('retryBtn');
+const menuBtn = document.getElementById('menuBtn');
 
 let lastTime = 0;
 let animationFrameId = null;
@@ -27,15 +30,37 @@ const TARGET_MAX = 0.85;
 const IRIS_STEP = 0.02;
 
 const LEVEL_CONFIGS = [
-  { beatSpeed: 0.70, captureWindow: 0.30 },
-  { beatSpeed: 0.85, captureWindow: 0.26 },
-  { beatSpeed: 1.00, captureWindow: 0.22 },
-  { beatSpeed: 1.15, captureWindow: 0.18 },
-  { beatSpeed: 1.30, captureWindow: 0.14 }
+  { beatSpeed: 0.70, captureWindow: 0.30, baseTime: 35 },
+  { beatSpeed: 0.85, captureWindow: 0.26, baseTime: 32 },
+  { beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30 },
+  { beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28 },
+  { beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25 }
 ];
 
 let currentLevelIndex = 0;
 let beatPhase = 0;
+let totalTime = 0;
+let remainingTime = 0;
+
+function getLevelTotalTime() {
+  const { baseTime } = getCurrentLevelConfig();
+  const extraRings = Math.max(0, rings.length - 2);
+  return baseTime + extraRings * 10;
+}
+
+function updateLightBar() {
+  if (!lightBarFill) {
+    return;
+  }
+  const ratio = totalTime > 0 ? Math.max(0, Math.min(1, remainingTime / totalTime)) : 0;
+  lightBarFill.style.width = `${ratio * 100}%`;
+}
+
+function resetTimer() {
+  totalTime = getLevelTotalTime();
+  remainingTime = totalTime;
+  updateLightBar();
+}
 
 function getCurrentLevelConfig() {
   return LEVEL_CONFIGS[currentLevelIndex] || LEVEL_CONFIGS[0];
@@ -449,6 +474,14 @@ function drawBeatCircle() {
 function update(dt) {
   const { beatSpeed } = getCurrentLevelConfig();
   beatPhase = (beatPhase + dt * beatSpeed) % 1;
+
+  if (remainingTime > 0) {
+    remainingTime = Math.max(0, remainingTime - dt);
+    updateLightBar();
+    if (remainingTime === 0) {
+      showScreen('gameOverScreen');
+    }
+  }
 }
 
 function getRingWidth() {
@@ -539,6 +572,7 @@ function startGameLoop() {
   isGameRunning = true;
   lastTime = 0;
   beatPhase = 0;
+  resetTimer();
   animationFrameId = requestAnimationFrame(gameLoop);
 }
 
@@ -633,6 +667,14 @@ irisPlusBtn.addEventListener('click', () => {
 
 captureBtn.addEventListener('click', () => {
   attemptCapture();
+});
+
+retryBtn.addEventListener('click', () => {
+  showScreen('gameScreen');
+});
+
+menuBtn.addEventListener('click', () => {
+  showScreen('titleScreen');
 });
 
 renderRingButtons();
