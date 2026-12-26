@@ -142,6 +142,33 @@ h1, h2, h3, .heading {
   text-align: center;
 }
 
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 560px;
+}
+
+.level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  text-align: center;
+}
+
+.level-best {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--lavender);
+}
+
+.level-btn:hover .level-best {
+  color: var(--purple);
+}
+
 button {
   width: 100%;
   padding: 0.75rem 1.5rem;

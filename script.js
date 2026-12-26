@@ -4,6 +4,7 @@ const ctx = canvas.getContext('2d');
 const screens = document.querySelectorAll('.screen');
 const playBtn = document.getElementById('playBtn');
 const levelsBtn = document.getElementById('levelsBtn');
+const levelsGrid = document.getElementById('levelsGrid');
 const howToPlayBtn = document.getElementById('howToPlayBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const backButtons = document.querySelectorAll('.back-btn');
@@ -74,12 +75,14 @@ function resetLevelState() {
 }
 
 const LEVEL_CONFIGS = [
-  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false, charcoalDrop: false },
-  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true, charcoalDrop: false },
-  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 75, hazards: false, linkedRight: false, charcoalDrop: true },
-  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 90, hazards: false, linkedRight: true, charcoalDrop: false },
-  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 110, hazards: true, linkedRight: true, charcoalDrop: true }
+  { name: 'Level 1: First Spark', ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false, charcoalDrop: false },
+  { name: 'Level 2: Twin Gates', ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true, charcoalDrop: false },
+  { name: 'Level 3: Ember Fall', ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 75, hazards: false, linkedRight: false, charcoalDrop: true },
+  { name: 'Level 4: Linked Forge', ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 90, hazards: false, linkedRight: true, charcoalDrop: false },
+  { name: 'Level 5: Grand Aperture', ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 110, hazards: true, linkedRight: true, charcoalDrop: true }
 ];
+
+let bestScores = LEVEL_CONFIGS.map(() => 0);
 
 let currentLevelIndex = 0;
 let beatPhase = 0;
@@ -264,6 +267,10 @@ function completeLevel() {
     timeBonus = Math.round(remainingTime) * 10;
     score += timeBonus;
     timeBonusAwarded = true;
+  }
+
+  if (score > bestScores[currentLevelIndex]) {
+    bestScores[currentLevelIndex] = score;
   }
 
   const resultHeading = document.querySelector('#resultScreen .heading');
@@ -785,12 +792,43 @@ function stopGameLoop() {
   lastTime = 0;
 }
 
+function renderLevelButtons() {
+  if (!levelsGrid) {
+    return;
+  }
+  levelsGrid.innerHTML = '';
+  LEVEL_CONFIGS.forEach((level, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'level-btn';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = level.name;
+
+    const bestSpan = document.createElement('span');
+    bestSpan.className = 'level-best';
+    bestSpan.textContent = `Best: ${bestScores[i]}`;
+
+    btn.appendChild(nameSpan);
+    btn.appendChild(bestSpan);
+    btn.addEventListener('click', () => {
+      currentLevelIndex = i;
+      showScreen('gameScreen');
+    });
+    levelsGrid.appendChild(btn);
+  });
+}
+
 function showScreen(screenId) {
   const leavingGame = isGameRunning && screenId !== 'gameScreen';
   clearPendingTimeouts();
   screens.forEach((screen) => {
     screen.classList.toggle('active', screen.id === screenId);
   });
+
+  if (screenId === 'levelsScreen') {
+    renderLevelButtons();
+  }
 
   if (screenId === 'gameScreen') {
     startGameLoop();
@@ -901,5 +939,6 @@ resultMenuBtn.addEventListener('click', () => {
 });
 
 renderRingButtons();
+renderLevelButtons();
 syncIrisSlider();
 showScreen('titleScreen');
