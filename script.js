@@ -52,10 +52,11 @@ function getCapturedCount() {
 
 function resetLevelState() {
   clearPendingTimeouts();
-  rings = rings.map((ring, i) => ({
+  const levelConfig = getCurrentLevelConfig();
+  rings = Array.from({ length: levelConfig.ringCount }, (_, i) => ({
     iris: 0.5,
     target: randomTarget(),
-    silhouette: ring.silhouette || SILHOUETTES[i % SILHOUETTES.length],
+    silhouette: SILHOUETTES[i % SILHOUETTES.length],
     captured: false
   }));
   selectedRingIndex = 0;
@@ -71,11 +72,11 @@ function resetLevelState() {
 }
 
 const LEVEL_CONFIGS = [
-  { beatSpeed: 0.70, captureWindow: 0.30, baseTime: 35 },
-  { beatSpeed: 0.85, captureWindow: 0.26, baseTime: 32 },
-  { beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30 },
-  { beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28 },
-  { beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25 }
+  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false },
+  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 32, hazards: false },
+  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30, hazards: false },
+  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false },
+  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false }
 ];
 
 let currentLevelIndex = 0;
