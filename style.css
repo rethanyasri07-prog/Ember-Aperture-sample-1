@@ -169,6 +169,41 @@ h1, h2, h3, .heading {
   color: var(--purple);
 }
 
+.how-to-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 560px;
+  text-align: left;
+  line-height: 1.55;
+  font-size: 0.96rem;
+  color: var(--cream);
+}
+
+.how-to-section h3 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--orange);
+}
+
+.how-to-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-left: 1.25rem;
+}
+
+.how-to-list strong {
+  color: var(--lavender);
+}
+
+.how-to-list code {
+  color: var(--orange);
+  font-family: inherit;
+  font-weight: 600;
+}
+
 button {
   width: 100%;
   padding: 0.75rem 1.5rem;
