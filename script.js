@@ -15,17 +15,126 @@ let isGameRunning = false;
 const MIN_RINGS = 2;
 const MAX_RINGS = 5;
 
+const SILHOUETTES = ['anvil', 'hammer', 'tongs'];
+
 let rings = [
-  { iris: 0.72 },
-  { iris: 0.45 },
-  { iris: 0.60 }
+  { iris: 0.72, target: 0.72, silhouette: 'anvil' },
+  { iris: 0.45, target: 0.80, silhouette: 'hammer' },
+  { iris: 0.60, target: 0.68, silhouette: 'tongs' }
 ];
 
 function setRingCount(count) {
   const clamped = Math.max(MIN_RINGS, Math.min(MAX_RINGS, Math.round(count)));
   rings = Array.from({ length: clamped }, (_, i) => ({
-    iris: rings[i] ? rings[i].iris : 0.6
+    iris: rings[i] ? rings[i].iris : 0.6,
+    target: rings[i] ? rings[i].target : 0.6,
+    silhouette: rings[i] ? rings[i].silhouette : SILHOUETTES[i % SILHOUETTES.length]
   }));
+}
+
+function drawAnvilSilhouette(size) {
+  const s = size * 0.5;
+  ctx.beginPath();
+  // Top face and horn
+  ctx.moveTo(-s * 1.05, -s * 0.18);
+  ctx.lineTo(-s * 0.42, -s * 0.32);
+  ctx.lineTo(s * 0.78, -s * 0.32);
+  ctx.lineTo(s * 0.78, -s * 0.06);
+  ctx.lineTo(s * 0.34, 0);
+  // Waist
+  ctx.lineTo(s * 0.24, s * 0.28);
+  // Base right
+  ctx.lineTo(s * 0.66, s * 0.52);
+  ctx.lineTo(s * 0.66, s * 0.66);
+  ctx.lineTo(-s * 0.56, s * 0.66);
+  ctx.lineTo(-s * 0.56, s * 0.52);
+  // Base left to waist
+  ctx.lineTo(-s * 0.18, s * 0.28);
+  ctx.lineTo(-s * 0.26, 0);
+  ctx.lineTo(-s * 0.48, -s * 0.04);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawHammerSilhouette(size) {
+  const s = size * 0.5;
+  ctx.beginPath();
+  // Hammer head
+  ctx.rect(-s * 0.52, -s * 0.66, s * 1.04, s * 0.40);
+  // Handle
+  ctx.rect(-s * 0.11, -s * 0.26, s * 0.22, s * 0.96);
+  ctx.fill();
+}
+
+function drawTongsSilhouette(size) {
+  const s = size * 0.5;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = s * 0.18;
+  ctx.strokeStyle = ctx.fillStyle;
+
+  // Left arm (crosses through pivot)
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.42, s * 0.68);
+  ctx.lineTo(0, -s * 0.08);
+  ctx.quadraticCurveTo(s * 0.32, -s * 0.36, s * 0.18, -s * 0.68);
+  ctx.stroke();
+
+  // Right arm (crosses through pivot)
+  ctx.beginPath();
+  ctx.moveTo(s * 0.42, s * 0.68);
+  ctx.lineTo(0, -s * 0.08);
+  ctx.quadraticCurveTo(-s * 0.32, -s * 0.36, -s * 0.18, -s * 0.68);
+  ctx.stroke();
+
+  // Pivot rivet
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.08, s * 0.13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSilhouetteShape(type, size) {
+  if (type === 'hammer') {
+    drawHammerSilhouette(size);
+  } else if (type === 'tongs') {
+    drawTongsSilhouette(size);
+  } else {
+    drawAnvilSilhouette(size);
+  }
+}
+
+function drawSilhouette(cx, cy, size, type, iris, target) {
+  const diff = Math.abs(iris - target);
+  const blur = Math.max(0, Math.min(1, diff / 0.35));
+
+  ctx.save();
+  if (blur <= 0.04) {
+    // Sharp: one solid shape
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#f7ead7';
+    drawSilhouetteShape(type, size);
+  } else {
+    // Blurry: overlapping offset copies that converge as iris nears target
+    const spread = blur * size * 0.22;
+    const offsets = [
+      { dx: -spread, dy: -spread * 0.45, color: 'rgba(184, 156, 230, 0.38)' },
+      { dx: spread, dy: spread * 0.45, color: 'rgba(255, 107, 43, 0.38)' },
+      { dx: spread * 0.35, dy: -spread * 0.6, color: 'rgba(247, 234, 215, 0.32)' },
+      { dx: -spread * 0.35, dy: spread * 0.6, color: 'rgba(247, 234, 215, 0.32)' },
+      { dx: 0, dy: 0, color: 'rgba(247, 234, 215, 0.52)' }
+    ];
+
+    offsets.forEach((copy) => {
+      ctx.save();
+      ctx.translate(cx + copy.dx, cy + copy.dy);
+      ctx.fillStyle = copy.color;
+      drawSilhouetteShape(type, size);
+      ctx.restore();
+    });
+  }
+  ctx.restore();
 }
 
 function drawHexagonPath(x, y, radius) {
@@ -43,7 +152,7 @@ function drawHexagonPath(x, y, radius) {
   ctx.closePath();
 }
 
-function drawApertureRing(cx, cy, outerRadius, iris) {
+function drawApertureRing(cx, cy, outerRadius, iris, silhouette = 'anvil', target = iris) {
   const clampedIris = Math.max(0, Math.min(1, iris));
   const innerRadius = outerRadius * 0.84;
   const maxOpening = innerRadius * 0.86;
@@ -102,6 +211,17 @@ function drawApertureRing(cx, cy, outerRadius, iris) {
     ctx.arc(cx, cy, openingRadius, 0, Math.PI * 2);
     ctx.fillStyle = '#1a1614';
     ctx.fill();
+
+    // Draw silhouette inside the circular opening
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, openingRadius, 0, Math.PI * 2);
+    ctx.clip();
+    drawSilhouette(cx, cy, innerRadius * 0.65, silhouette, clampedIris, target);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, openingRadius, 0, Math.PI * 2);
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#ff6b2b';
     ctx.stroke();
@@ -152,7 +272,7 @@ function render() {
 
     const cx = startX + col * (ringWidth + gapX);
     const cy = startY + row * (ringHeight + gapY);
-    drawApertureRing(cx, cy, outerRadius, rings[i].iris);
+    drawApertureRing(cx, cy, outerRadius, rings[i].iris, rings[i].silhouette, rings[i].target);
   }
 }
 
