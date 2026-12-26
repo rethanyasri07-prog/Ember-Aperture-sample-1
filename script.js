@@ -65,6 +65,8 @@ function resetLevelState() {
   combo = 0;
   levelComplete = false;
   timeBonusAwarded = false;
+  charcoalPiece = null;
+  charcoalSpawnTimer = 0;
   setCaptureMessage('');
   renderRingButtons();
   syncIrisSlider();
@@ -72,17 +74,22 @@ function resetLevelState() {
 }
 
 const LEVEL_CONFIGS = [
-  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false },
-  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true },
-  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 30, hazards: false, linkedRight: false },
-  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false, linkedRight: false },
-  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false, linkedRight: false }
+  { ringCount: 2, beatSpeed: 0.70, captureWindow: 0.36, baseTime: 60, hazards: false, linkedRight: false, charcoalDrop: false },
+  { ringCount: 3, beatSpeed: 0.85, captureWindow: 0.26, baseTime: 70, hazards: false, linkedRight: true, charcoalDrop: false },
+  { ringCount: 3, beatSpeed: 1.00, captureWindow: 0.22, baseTime: 75, hazards: false, linkedRight: false, charcoalDrop: true },
+  { ringCount: 4, beatSpeed: 1.15, captureWindow: 0.18, baseTime: 28, hazards: false, linkedRight: false, charcoalDrop: false },
+  { ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 25, hazards: false, linkedRight: false, charcoalDrop: false }
 ];
 
 let currentLevelIndex = 0;
 let beatPhase = 0;
 let totalTime = 0;
 let remainingTime = 0;
+let charcoalPiece = null;
+let charcoalSpawnTimer = 0;
+const CHARCOAL_SPAWN_INTERVAL = 2.6;
+const CHARCOAL_SPEED = 95;
+const CHARCOAL_PENALTY_SECONDS = 4;
 
 function getLevelTotalTime() {
   const { baseTime } = getCurrentLevelConfig();
@@ -184,7 +191,13 @@ function selectRing(index) {
   if (rings.length === 0) {
     return;
   }
-  selectedRingIndex = ((index % rings.length) + rings.length) % rings.length;
+  const nextIndex = ((index % rings.length) + rings.length) % rings.length;
+  if (charcoalPiece && nextIndex !== charcoalPiece.ringIndex) {
+    charcoalPiece = null;
+    charcoalSpawnTimer = 0;
+    setCaptureMessage('Charcoal dodged!');
+  }
+  selectedRingIndex = nextIndex;
   updateRingButtonStates();
   syncIrisSlider();
 }
@@ -564,9 +577,89 @@ function drawBeatCircle() {
   ctx.restore();
 }
 
+function drawCharcoal() {
+  if (!charcoalPiece) {
+    return;
+  }
+  const { x, y, radius } = charcoalPiece;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-radius, -radius * 0.2);
+  ctx.lineTo(-radius * 0.4, -radius);
+  ctx.lineTo(radius * 0.7, -radius * 0.6);
+  ctx.lineTo(radius, radius * 0.3);
+  ctx.lineTo(radius * 0.2, radius);
+  ctx.lineTo(-radius * 0.8, radius * 0.6);
+  ctx.closePath();
+  ctx.fillStyle = '#1c171b';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#ff6b2b';
+  ctx.stroke();
+
+  // Glowing ember crack
+  ctx.beginPath();
+  ctx.moveTo(-radius * 0.3, -radius * 0.2);
+  ctx.lineTo(radius * 0.1, radius * 0.15);
+  ctx.lineTo(radius * 0.4, -radius * 0.1);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#ff6b2b';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function updateCharcoal(dt) {
+  if (!getCurrentLevelConfig().charcoalDrop || levelComplete) {
+    return;
+  }
+
+  if (!charcoalPiece) {
+    charcoalSpawnTimer += dt;
+    if (charcoalSpawnTimer >= CHARCOAL_SPAWN_INTERVAL) {
+      const targetRing = rings[selectedRingIndex];
+      const pos = ringPositions[selectedRingIndex];
+      if (targetRing && !targetRing.captured && pos) {
+        charcoalPiece = {
+          ringIndex: selectedRingIndex,
+          x: pos.cx,
+          y: 18,
+          radius: 14,
+          speed: CHARCOAL_SPEED
+        };
+        charcoalSpawnTimer = 0;
+      }
+    }
+    return;
+  }
+
+  charcoalPiece.y += charcoalPiece.speed * dt;
+  const pos = ringPositions[charcoalPiece.ringIndex];
+  const hitY = pos ? pos.cy - pos.outerRadius * 0.55 : canvas.height;
+
+  if (charcoalPiece.y >= hitY) {
+    const ring = rings[charcoalPiece.ringIndex];
+    if (ring && !ring.captured && charcoalPiece.ringIndex === selectedRingIndex) {
+      remainingTime = Math.max(0, remainingTime - CHARCOAL_PENALTY_SECONDS);
+      updateLightBar();
+      const blurShift = ring.target > 0.5 ? -0.25 : 0.25;
+      ring.iris = Math.max(IRIS_MIN, Math.min(IRIS_MAX, ring.iris + blurShift));
+      syncIrisSlider();
+      setCaptureMessage('Charcoal hit! -4s');
+      if (remainingTime === 0) {
+        showScreen('gameOverScreen');
+      }
+    }
+    charcoalPiece = null;
+    charcoalSpawnTimer = 0;
+  }
+}
+
 function update(dt) {
   const { beatSpeed } = getCurrentLevelConfig();
   beatPhase = (beatPhase + dt * beatSpeed) % 1;
+
+  updateCharcoal(dt);
 
   if (remainingTime > 0) {
     remainingTime = Math.max(0, remainingTime - dt);
@@ -638,6 +731,7 @@ function render() {
   }
 
   drawBeatCircle();
+  drawCharcoal();
 }
 
 function gameLoop(timestamp) {
@@ -711,6 +805,16 @@ canvas.addEventListener('click', (event) => {
   const scaleY = canvas.height / rect.height;
   const x = (event.clientX - rect.left) * scaleX;
   const y = (event.clientY - rect.top) * scaleY;
+
+  if (charcoalPiece) {
+    const cDist = Math.hypot(x - charcoalPiece.x, y - charcoalPiece.y);
+    if (cDist <= charcoalPiece.radius + 10) {
+      charcoalPiece = null;
+      charcoalSpawnTimer = 0;
+      setCaptureMessage('Charcoal cleared!');
+      return;
+    }
+  }
 
   for (let i = 0; i < ringPositions.length; i++) {
     const pos = ringPositions[i];
