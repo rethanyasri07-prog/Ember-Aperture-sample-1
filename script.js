@@ -7,6 +7,7 @@ const levelsBtn = document.getElementById('levelsBtn');
 const howToPlayBtn = document.getElementById('howToPlayBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const backButtons = document.querySelectorAll('.back-btn');
+const ringButtonsContainer = document.getElementById('ringButtons');
 
 let lastTime = 0;
 let animationFrameId = null;
@@ -18,18 +19,74 @@ const MAX_RINGS = 5;
 const SILHOUETTES = ['anvil', 'hammer', 'tongs'];
 
 let rings = [
-  { iris: 0.72, target: 0.72, silhouette: 'anvil' },
-  { iris: 0.45, target: 0.80, silhouette: 'hammer' },
-  { iris: 0.60, target: 0.68, silhouette: 'tongs' }
+  { iris: 0.72, target: 0.72, silhouette: 'anvil', captured: false },
+  { iris: 0.45, target: 0.80, silhouette: 'hammer', captured: false },
+  { iris: 0.60, target: 0.68, silhouette: 'tongs', captured: false }
 ];
+
+let selectedRingIndex = 0;
+let ringPositions = [];
 
 function setRingCount(count) {
   const clamped = Math.max(MIN_RINGS, Math.min(MAX_RINGS, Math.round(count)));
   rings = Array.from({ length: clamped }, (_, i) => ({
     iris: rings[i] ? rings[i].iris : 0.6,
     target: rings[i] ? rings[i].target : 0.6,
-    silhouette: rings[i] ? rings[i].silhouette : SILHOUETTES[i % SILHOUETTES.length]
+    silhouette: rings[i] ? rings[i].silhouette : SILHOUETTES[i % SILHOUETTES.length],
+    captured: rings[i] ? Boolean(rings[i].captured) : false
   }));
+  if (selectedRingIndex >= clamped) {
+    selectedRingIndex = clamped - 1;
+  }
+  renderRingButtons();
+}
+
+function selectRing(index) {
+  if (rings.length === 0) {
+    return;
+  }
+  selectedRingIndex = ((index % rings.length) + rings.length) % rings.length;
+  updateRingButtonStates();
+}
+
+function renderRingButtons() {
+  if (!ringButtonsContainer) {
+    return;
+  }
+  ringButtonsContainer.innerHTML = '';
+  rings.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ring-btn' + (i === selectedRingIndex ? ' selected' : '');
+    btn.textContent = `Ring ${i + 1}`;
+    btn.addEventListener('click', () => selectRing(i));
+    ringButtonsContainer.appendChild(btn);
+  });
+}
+
+function updateRingButtonStates() {
+  if (!ringButtonsContainer) {
+    return;
+  }
+  const buttons = ringButtonsContainer.querySelectorAll('.ring-btn');
+  buttons.forEach((btn, i) => {
+    btn.classList.toggle('selected', i === selectedRingIndex);
+  });
+}
+
+function getRingStatusLabel(ring, isSelected) {
+  if (ring.captured) {
+    return 'Captured';
+  }
+  const diff = Math.abs(ring.iris - ring.target);
+  const blur = Math.max(0, Math.min(1, diff / 0.35));
+  if (blur <= 0.04) {
+    return 'Sharp';
+  }
+  if (isSelected) {
+    return 'Selected';
+  }
+  return 'Blurry';
 }
 
 function drawAnvilSilhouette(size) {
@@ -152,17 +209,29 @@ function drawHexagonPath(x, y, radius) {
   ctx.closePath();
 }
 
-function drawApertureRing(cx, cy, outerRadius, iris, silhouette = 'anvil', target = iris) {
+function drawApertureRing(cx, cy, outerRadius, iris, silhouette = 'anvil', target = iris, isSelected = false) {
   const clampedIris = Math.max(0, Math.min(1, iris));
   const innerRadius = outerRadius * 0.84;
   const maxOpening = innerRadius * 0.86;
   const openingRadius = Math.max(0, maxOpening * clampedIris);
 
+  // Highlight selected ring
+  if (isSelected) {
+    ctx.save();
+    drawHexagonPath(cx, cy, outerRadius + 7);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f7ead7';
+    ctx.shadowColor = '#ff6b2b';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Outer hexagon frame
   drawHexagonPath(cx, cy, outerRadius);
   ctx.fillStyle = '#2a183d';
   ctx.fill();
-  ctx.lineWidth = 3;
+  ctx.lineWidth = isSelected ? 4 : 3;
   ctx.strokeStyle = '#ff6b2b';
   ctx.stroke();
 
@@ -263,6 +332,8 @@ function render() {
   const totalHeight = rows * ringHeight + (rows - 1) * gapY;
   const startY = (canvas.height - totalHeight) / 2 + outerRadius;
 
+  ringPositions = [];
+
   for (let i = 0; i < count; i++) {
     const row = Math.floor(i / cols);
     const col = i % cols;
@@ -272,7 +343,24 @@ function render() {
 
     const cx = startX + col * (ringWidth + gapX);
     const cy = startY + row * (ringHeight + gapY);
-    drawApertureRing(cx, cy, outerRadius, rings[i].iris, rings[i].silhouette, rings[i].target);
+    const isSelected = i === selectedRingIndex;
+
+    ringPositions.push({ cx, cy, outerRadius });
+    drawApertureRing(cx, cy, outerRadius, rings[i].iris, rings[i].silhouette, rings[i].target, isSelected);
+
+    // Status label below each ring (no numeric value pairs)
+    const label = getRingStatusLabel(rings[i], isSelected);
+    ctx.save();
+    ctx.font = '600 14px "Segoe UI", system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = label === 'Captured' || label === 'Sharp'
+      ? '#ff6b2b'
+      : isSelected
+        ? '#f7ead7'
+        : '#b89ce6';
+    ctx.fillText(label, cx, cy + outerRadius + 10);
+    ctx.restore();
   }
 }
 
@@ -332,4 +420,37 @@ backButtons.forEach((btn) => {
   btn.addEventListener('click', () => showScreen('titleScreen'));
 });
 
+canvas.addEventListener('click', (event) => {
+  if (!isGameRunning) {
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (event.clientX - rect.left) * scaleX;
+  const y = (event.clientY - rect.top) * scaleY;
+
+  for (let i = 0; i < ringPositions.length; i++) {
+    const pos = ringPositions[i];
+    const dist = Math.hypot(x - pos.cx, y - pos.cy);
+    if (dist <= pos.outerRadius) {
+      selectRing(i);
+      break;
+    }
+  }
+});
+
+window.addEventListener('keydown', (event) => {
+  if (!isGameRunning) {
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === 'a') {
+    selectRing(selectedRingIndex - 1);
+  } else if (key === 'd') {
+    selectRing(selectedRingIndex + 1);
+  }
+});
+
+renderRingButtons();
 showScreen('titleScreen');
