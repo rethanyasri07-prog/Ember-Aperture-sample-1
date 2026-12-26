@@ -86,7 +86,37 @@ const LEVEL_CONFIGS = [
   { name: 'Level 5: Grand Aperture', ringCount: 5, beatSpeed: 1.30, captureWindow: 0.14, baseTime: 110, hazards: true, linkedRight: true, charcoalDrop: true }
 ];
 
-let bestScores = LEVEL_CONFIGS.map(() => 0);
+const BEST_SCORES_KEY = 'emberApertureBestScores';
+
+function loadBestScores() {
+  const defaults = LEVEL_CONFIGS.map(() => 0);
+  try {
+    const saved = localStorage.getItem(BEST_SCORES_KEY);
+    if (!saved) {
+      return defaults;
+    }
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) {
+      return defaults;
+    }
+    return defaults.map((fallback, i) => {
+      const value = Number(parsed[i]);
+      return Number.isFinite(value) && value > 0 ? value : fallback;
+    });
+  } catch (err) {
+    return defaults;
+  }
+}
+
+function saveBestScores() {
+  try {
+    localStorage.setItem(BEST_SCORES_KEY, JSON.stringify(bestScores));
+  } catch (err) {
+    // Ignore missing or blocked localStorage.
+  }
+}
+
+let bestScores = loadBestScores();
 
 let currentLevelIndex = 0;
 let beatPhase = 0;
@@ -359,6 +389,7 @@ function completeLevel() {
 
   if (score > bestScores[currentLevelIndex]) {
     bestScores[currentLevelIndex] = score;
+    saveBestScores();
   }
 
   const resultHeading = document.querySelector('#resultScreen .heading');
