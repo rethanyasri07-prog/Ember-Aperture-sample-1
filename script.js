@@ -1067,6 +1067,15 @@ window.addEventListener('keydown', (event) => {
   if (!isGameRunning) {
     return;
   }
+  if (
+    event.code === 'Space' ||
+    event.code === 'ArrowUp' ||
+    event.code === 'ArrowDown' ||
+    event.code === 'ArrowLeft' ||
+    event.code === 'ArrowRight'
+  ) {
+    event.preventDefault();
+  }
   const key = event.key.toLowerCase();
   if (key === 'a') {
     selectRing(selectedRingIndex - 1);
