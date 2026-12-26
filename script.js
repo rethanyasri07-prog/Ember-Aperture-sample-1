@@ -71,6 +71,7 @@ function resetLevelState() {
   timeBonusAwarded = false;
   charcoalPiece = null;
   charcoalSpawnTimer = 0;
+  captureGlows = [];
   setCaptureMessage('');
   renderRingButtons();
   syncIrisSlider();
@@ -93,6 +94,7 @@ let totalTime = 0;
 let remainingTime = 0;
 let charcoalPiece = null;
 let charcoalSpawnTimer = 0;
+let captureGlows = [];
 const CHARCOAL_SPAWN_INTERVAL = 2.6;
 const CHARCOAL_SPEED = 95;
 const CHARCOAL_PENALTY_SECONDS = 4;
@@ -156,23 +158,30 @@ function playTone(frequency, duration = 0.12, type = 'sine') {
   if (!settings.sound) {
     return;
   }
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) {
-    return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+      return;
+    }
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+      audioCtx.resume().catch(() => {});
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (err) {
+    // Keep game running if audio fails or is unavailable.
   }
-  if (!audioCtx) {
-    audioCtx = new AudioContextClass();
-  }
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.value = frequency;
-  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + duration);
 }
 
 function updateToggleButton(btn, isOn) {
@@ -406,6 +415,15 @@ function attemptCapture() {
   ring.captured = true;
   combo += 1;
   playTone(440 + (combo - 1) * 60, 0.14, 'sine');
+  const pos = ringPositions[selectedRingIndex];
+  if (pos) {
+    captureGlows.push({
+      cx: pos.cx,
+      cy: pos.cy,
+      radius: pos.outerRadius * 0.9,
+      alpha: 0.95
+    });
+  }
   const gained = CAPTURE_POINTS + (combo - 1) * COMBO_BONUS;
   score += gained;
   setCaptureMessage(`Captured! +${gained}`);
@@ -758,11 +776,43 @@ function updateCharcoal(dt) {
   }
 }
 
+function drawCaptureGlows() {
+  captureGlows.forEach((glow) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(glow.cx, glow.cy, glow.radius, 0, Math.PI * 2);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = `rgba(255, 107, 43, ${glow.alpha})`;
+    ctx.shadowColor = '#ff6b2b';
+    ctx.shadowBlur = 24;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(glow.cx, glow.cy, glow.radius * 0.85, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(247, 234, 215, ${glow.alpha * 0.8})`;
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function updateCaptureGlows(dt) {
+  for (let i = captureGlows.length - 1; i >= 0; i--) {
+    const glow = captureGlows[i];
+    glow.radius += 110 * dt;
+    glow.alpha -= 1.6 * dt;
+    if (glow.alpha <= 0) {
+      captureGlows.splice(i, 1);
+    }
+  }
+}
+
 function update(dt) {
   const { beatSpeed } = getCurrentLevelConfig();
   beatPhase = (beatPhase + dt * beatSpeed) % 1;
 
   updateCharcoal(dt);
+  updateCaptureGlows(dt);
 
   if (remainingTime > 0) {
     const fadeMultiplier = settings.slowLightFade ? 0.7 : 1;
@@ -836,6 +886,7 @@ function render() {
 
   drawBeatCircle();
   drawCharcoal();
+  drawCaptureGlows();
 }
 
 function gameLoop(timestamp) {
