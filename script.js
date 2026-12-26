@@ -18,6 +18,12 @@ const irisPlusBtn = document.getElementById('irisPlusBtn');
 const captureBtn = document.getElementById('captureBtn');
 const captureMessage = document.getElementById('captureMessage');
 const lightBarFill = document.getElementById('lightBarFill');
+const hudLevel = document.getElementById('hudLevel');
+const hudTime = document.getElementById('hudTime');
+const hudCaptures = document.getElementById('hudCaptures');
+const hudScore = document.getElementById('hudScore');
+const hudCombo = document.getElementById('hudCombo');
+const exitBtn = document.getElementById('exitBtn');
 const retryBtn = document.getElementById('retryBtn');
 const menuBtn = document.getElementById('menuBtn');
 const resultScore = document.getElementById('resultScore');
@@ -54,6 +60,25 @@ function getCapturedCount() {
   return rings.filter((r) => r.captured).length;
 }
 
+function updateHud() {
+  const levelConfig = getCurrentLevelConfig();
+  if (hudLevel) {
+    hudLevel.textContent = levelConfig.name || `Level ${currentLevelIndex + 1}`;
+  }
+  if (hudTime) {
+    hudTime.textContent = `${Math.ceil(remainingTime)}s`;
+  }
+  if (hudCaptures) {
+    hudCaptures.textContent = `${getCapturedCount()}/${rings.length}`;
+  }
+  if (hudScore) {
+    hudScore.textContent = `${score}`;
+  }
+  if (hudCombo) {
+    hudCombo.textContent = `${combo}`;
+  }
+}
+
 function resetLevelState() {
   clearPendingTimeouts();
   const levelConfig = getCurrentLevelConfig();
@@ -76,6 +101,7 @@ function resetLevelState() {
   renderRingButtons();
   syncIrisSlider();
   resetTimer();
+  updateHud();
 }
 
 const LEVEL_CONFIGS = [
@@ -428,18 +454,21 @@ function attemptCapture() {
     combo = 0;
     playTone(180, 0.16, 'triangle');
     setCaptureMessage('Too blurry and off-beat.');
+    updateHud();
     return;
   }
   if (!sharp) {
     combo = 0;
     playTone(180, 0.16, 'triangle');
     setCaptureMessage('Too blurry — sharpen the silhouette first.');
+    updateHud();
     return;
   }
   if (!onBeat) {
     combo = 0;
     playTone(180, 0.16, 'triangle');
     setCaptureMessage('Off-beat — wait for the beat circle to glow.');
+    updateHud();
     return;
   }
 
@@ -458,6 +487,7 @@ function attemptCapture() {
   const gained = CAPTURE_POINTS + (combo - 1) * COMBO_BONUS;
   score += gained;
   setCaptureMessage(`Captured! +${gained}`);
+  updateHud();
 
   if (getCapturedCount() === rings.length) {
     completeLevel();
@@ -849,6 +879,7 @@ function update(dt) {
     const fadeMultiplier = settings.slowLightFade ? 0.7 : 1;
     remainingTime = Math.max(0, remainingTime - dt * fadeMultiplier);
     updateLightBar();
+    updateHud();
     if (remainingTime === 0) {
       showScreen('gameOverScreen');
     }
@@ -1114,6 +1145,13 @@ irisPlusBtn.addEventListener('click', () => {
 
 captureBtn.addEventListener('click', () => {
   attemptCapture();
+});
+
+exitBtn.addEventListener('click', () => {
+  stopGameLoop();
+  clearPendingTimeouts();
+  resetLevelState();
+  showScreen('titleScreen');
 });
 
 retryBtn.addEventListener('click', () => {

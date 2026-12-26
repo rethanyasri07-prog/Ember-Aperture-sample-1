@@ -75,19 +75,30 @@
   </section>
 
   <section id="gameScreen" class="screen">
+    <div class="hud-bar">
+      <div class="hud-stats">
+        <span id="hudLevel" class="hud-level">Level 1: First Spark</span>
+        <span>Time: <strong id="hudTime">60s</strong></span>
+        <span>Captures: <strong id="hudCaptures">0/2</strong></span>
+        <span>Score: <strong id="hudScore">0</strong></span>
+        <span>Combo: <strong id="hudCombo">0</strong></span>
+      </div>
+      <button id="exitBtn" class="exit-btn" type="button">Exit</button>
+    </div>
     <div class="light-bar-track" aria-label="Light remaining">
       <div id="lightBarFill" class="light-bar-fill"></div>
     </div>
     <canvas id="gameCanvas" width="960" height="540"></canvas>
-    <div id="ringButtons" class="ring-buttons"></div>
-    <div class="iris-controls">
-      <button id="irisMinusBtn" class="iris-step-btn" type="button" aria-label="Decrease iris">&minus;</button>
-      <input id="irisSlider" type="range" min="0" max="100" step="1" value="60" aria-label="Iris opening">
-      <button id="irisPlusBtn" class="iris-step-btn" type="button" aria-label="Increase iris">+</button>
+    <div class="game-controls">
+      <div id="ringButtons" class="ring-buttons"></div>
+      <div class="iris-controls">
+        <button id="irisMinusBtn" class="iris-step-btn" type="button" aria-label="Decrease iris">&minus;</button>
+        <input id="irisSlider" type="range" min="0" max="100" step="1" value="60" aria-label="Iris opening">
+        <button id="irisPlusBtn" class="iris-step-btn" type="button" aria-label="Increase iris">+</button>
+      </div>
+      <button id="captureBtn" class="capture-btn" type="button">Capture</button>
+      <p id="captureMessage" class="capture-message" aria-live="polite"></p>
     </div>
-    <button id="captureBtn" class="capture-btn" type="button">Capture</button>
-    <p id="captureMessage" class="capture-message" aria-live="polite"></p>
-    <button class="back-btn" type="button">Back</button>
   </section>
 
   <section id="gameOverScreen" class="screen">
