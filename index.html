@@ -42,6 +42,11 @@
   <section id="gameScreen" class="screen">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
     <div id="ringButtons" class="ring-buttons"></div>
+    <div class="iris-controls">
+      <button id="irisMinusBtn" class="iris-step-btn" type="button" aria-label="Decrease iris">&minus;</button>
+      <input id="irisSlider" type="range" min="0" max="100" step="1" value="60" aria-label="Iris opening">
+      <button id="irisPlusBtn" class="iris-step-btn" type="button" aria-label="Increase iris">+</button>
+    </div>
     <button class="back-btn" type="button">Back</button>
   </section>
 

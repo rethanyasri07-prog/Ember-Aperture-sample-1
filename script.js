@@ -8,6 +8,9 @@ const howToPlayBtn = document.getElementById('howToPlayBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const backButtons = document.querySelectorAll('.back-btn');
 const ringButtonsContainer = document.getElementById('ringButtons');
+const irisSlider = document.getElementById('irisSlider');
+const irisMinusBtn = document.getElementById('irisMinusBtn');
+const irisPlusBtn = document.getElementById('irisPlusBtn');
 
 let lastTime = 0;
 let animationFrameId = null;
@@ -15,13 +18,22 @@ let isGameRunning = false;
 
 const MIN_RINGS = 2;
 const MAX_RINGS = 5;
+const IRIS_MIN = 0;
+const IRIS_MAX = 1;
+const TARGET_MIN = 0.2;
+const TARGET_MAX = 0.85;
+const IRIS_STEP = 0.02;
+
+function randomTarget() {
+  return TARGET_MIN + Math.random() * (TARGET_MAX - TARGET_MIN);
+}
 
 const SILHOUETTES = ['anvil', 'hammer', 'tongs'];
 
 let rings = [
-  { iris: 0.72, target: 0.72, silhouette: 'anvil', captured: false },
-  { iris: 0.45, target: 0.80, silhouette: 'hammer', captured: false },
-  { iris: 0.60, target: 0.68, silhouette: 'tongs', captured: false }
+  { iris: 0.72, target: randomTarget(), silhouette: 'anvil', captured: false },
+  { iris: 0.45, target: randomTarget(), silhouette: 'hammer', captured: false },
+  { iris: 0.60, target: randomTarget(), silhouette: 'tongs', captured: false }
 ];
 
 let selectedRingIndex = 0;
@@ -31,7 +43,7 @@ function setRingCount(count) {
   const clamped = Math.max(MIN_RINGS, Math.min(MAX_RINGS, Math.round(count)));
   rings = Array.from({ length: clamped }, (_, i) => ({
     iris: rings[i] ? rings[i].iris : 0.6,
-    target: rings[i] ? rings[i].target : 0.6,
+    target: rings[i] ? rings[i].target : randomTarget(),
     silhouette: rings[i] ? rings[i].silhouette : SILHOUETTES[i % SILHOUETTES.length],
     captured: rings[i] ? Boolean(rings[i].captured) : false
   }));
@@ -39,6 +51,31 @@ function setRingCount(count) {
     selectedRingIndex = clamped - 1;
   }
   renderRingButtons();
+  syncIrisSlider();
+}
+
+function syncIrisSlider() {
+  if (!irisSlider || !rings[selectedRingIndex]) {
+    return;
+  }
+  irisSlider.value = Math.round(rings[selectedRingIndex].iris * 100);
+}
+
+function setSelectedIris(value) {
+  const ring = rings[selectedRingIndex];
+  if (!ring) {
+    return;
+  }
+  ring.iris = Math.max(IRIS_MIN, Math.min(IRIS_MAX, value));
+  syncIrisSlider();
+}
+
+function adjustSelectedIris(delta) {
+  const ring = rings[selectedRingIndex];
+  if (!ring) {
+    return;
+  }
+  setSelectedIris(ring.iris + delta);
 }
 
 function selectRing(index) {
@@ -47,6 +84,7 @@ function selectRing(index) {
   }
   selectedRingIndex = ((index % rings.length) + rings.length) % rings.length;
   updateRingButtonStates();
+  syncIrisSlider();
 }
 
 function renderRingButtons() {
@@ -449,8 +487,34 @@ window.addEventListener('keydown', (event) => {
     selectRing(selectedRingIndex - 1);
   } else if (key === 'd') {
     selectRing(selectedRingIndex + 1);
+  } else if (key === 'w') {
+    adjustSelectedIris(IRIS_STEP);
+  } else if (key === 's') {
+    adjustSelectedIris(-IRIS_STEP);
   }
 });
 
+canvas.addEventListener('wheel', (event) => {
+  if (!isGameRunning) {
+    return;
+  }
+  event.preventDefault();
+  const direction = event.deltaY < 0 ? 1 : -1;
+  adjustSelectedIris(direction * IRIS_STEP);
+}, { passive: false });
+
+irisSlider.addEventListener('input', () => {
+  setSelectedIris(Number(irisSlider.value) / 100);
+});
+
+irisMinusBtn.addEventListener('click', () => {
+  adjustSelectedIris(-IRIS_STEP);
+});
+
+irisPlusBtn.addEventListener('click', () => {
+  adjustSelectedIris(IRIS_STEP);
+});
+
 renderRingButtons();
+syncIrisSlider();
 showScreen('titleScreen');
