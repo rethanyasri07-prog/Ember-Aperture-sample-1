@@ -24,6 +24,27 @@ const TARGET_MIN = 0.2;
 const TARGET_MAX = 0.85;
 const IRIS_STEP = 0.02;
 
+const LEVEL_CONFIGS = [
+  { beatSpeed: 0.70, captureWindow: 0.30 },
+  { beatSpeed: 0.85, captureWindow: 0.26 },
+  { beatSpeed: 1.00, captureWindow: 0.22 },
+  { beatSpeed: 1.15, captureWindow: 0.18 },
+  { beatSpeed: 1.30, captureWindow: 0.14 }
+];
+
+let currentLevelIndex = 0;
+let beatPhase = 0;
+
+function getCurrentLevelConfig() {
+  return LEVEL_CONFIGS[currentLevelIndex] || LEVEL_CONFIGS[0];
+}
+
+function isInCaptureWindow() {
+  const { captureWindow } = getCurrentLevelConfig();
+  const half = captureWindow / 2;
+  return beatPhase <= half || beatPhase >= 1 - half;
+}
+
 function randomTarget() {
   return TARGET_MIN + Math.random() * (TARGET_MAX - TARGET_MIN);
 }
@@ -337,8 +358,48 @@ function drawApertureRing(cx, cy, outerRadius, iris, silhouette = 'anvil', targe
   ctx.restore();
 }
 
+function drawBeatCircle() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height - 46;
+  const baseRadius = 22;
+  const active = isInCaptureWindow();
+
+  // Smooth pulse peaking at beatPhase === 0 / 1
+  const pulse = (Math.cos(beatPhase * Math.PI * 2) + 1) / 2;
+  const currentRadius = baseRadius * (0.65 + pulse * 0.55);
+
+  ctx.save();
+  // Outer guide ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseRadius * 1.15, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = active ? '#ff6b2b' : '#b89ce6';
+  ctx.stroke();
+
+  // Pulsing beat circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, currentRadius, 0, Math.PI * 2);
+  if (active) {
+    ctx.fillStyle = '#ff6b2b';
+    ctx.shadowColor = '#ff6b2b';
+    ctx.shadowBlur = 24;
+  } else {
+    ctx.fillStyle = '#3b2552';
+  }
+  ctx.fill();
+
+  if (active) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, currentRadius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#f7ead7';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function update(dt) {
-  // Game state updates will go here.
+  const { beatSpeed } = getCurrentLevelConfig();
+  beatPhase = (beatPhase + dt * beatSpeed) % 1;
 }
 
 function getRingWidth() {
@@ -400,6 +461,8 @@ function render() {
     ctx.fillText(label, cx, cy + outerRadius + 10);
     ctx.restore();
   }
+
+  drawBeatCircle();
 }
 
 function gameLoop(timestamp) {
@@ -426,6 +489,7 @@ function startGameLoop() {
   }
   isGameRunning = true;
   lastTime = 0;
+  beatPhase = 0;
   animationFrameId = requestAnimationFrame(gameLoop);
 }
 
